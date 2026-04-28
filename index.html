@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1a2e">
+<title>Lines Sundhedslogger</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f1a; --bg2: #1a1a2e; --bg3: #16213e;
+    --card: #1e1e35; --card2: #252542;
+    --accent: #c084fc; --accent2: #818cf8; --accent3: #34d399;
+    --accent4: #fb923c; --accent5: #f472b6;
+    --text: #f1f0ff; --text2: #a5a3c0; --text3: #6b6990;
+    --border: rgba(192,132,252,0.15);
+    --danger: #f87171; --good: #34d399; --warn: #fbbf24;
+    --r: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; min-height: 100vh; padding-bottom: 100px; }
+  .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 52px 20px 24px; border-bottom: 1px solid var(--border); }
+  .header-date { font-size: 12px; font-weight: 500; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+  .header-title { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); line-height: 1.2; }
+  .header-subtitle { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg2); border-top: 1px solid var(--border); display: flex; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; border: none; background: none; color: var(--text3); font-size: 10px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: color 0.2s; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-icon { font-size: 20px; }
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+  .card { background: var(--card); border-radius: var(--r); padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); }
+  .card-title { font-size: 11px; font-weight: 600; color: var(--accent); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 12px; }
+  .session-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+  .session-btn { flex: 1; padding: 10px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font-size: 11px; font-family: 'DM Sans', sans-serif; cursor: pointer; text-align: center; transition: all 0.2s; }
+  .session-btn.active { background: var(--accent); color: #0f0f1a; border-color: var(--accent); font-weight: 600; }
+  .session-icon { font-size: 16px; display: block; margin-bottom: 2px; }
+  .slider-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .slider-label { font-size: 13px; color: var(--text2); width: 72px; flex-shrink: 0; }
+  .slider-wrap { flex: 1; }
+  .slider-val { font-size: 18px; font-weight: 600; width: 32px; text-align: right; flex-shrink: 0; }
+  input[type=range] { width: 100%; -webkit-appearance: none; height: 6px; border-radius: 3px; background: var(--bg); outline: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); cursor: pointer; box-shadow: 0 0 8px rgba(192,132,252,0.5); }
+  .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .check-item { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 10px; padding: 10px 10px; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; font-size: 12px; }
+  .check-item.checked { border-color: var(--accent3); background: rgba(52,211,153,0.08); color: var(--accent3); }
+  .check-box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--text3); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; font-size: 12px; }
+  .check-item.checked .check-box { background: var(--accent3); border-color: var(--accent3); color: #0f0f1a; }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { padding: 7px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg); color: var(--text2); font-size: 13px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+  .pill.active { background: rgba(192,132,252,0.15); border-color: var(--accent); color: var(--accent); }
+  .pill.danger.active { background: rgba(248,113,113,0.15); border-color: var(--danger); color: var(--danger); }
+  textarea, input[type=text], input[type=number], input[type=time] { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 12px; outline: none; resize: none; transition: border-color 0.2s; }
+  textarea:focus, input:focus { border-color: var(--accent); }
+  .input-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .input-label { font-size: 13px; color: var(--text2); width: 110px; flex-shrink: 0; }
+  input[type=number] { width: 80px; text-align: center; }
+  input[type=time] { width: 120px; }
+  .save-btn { width: 100%; padding: 16px; border-radius: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; font-size: 16px; font-weight: 600; font-family: 'DM Sans', sans-serif; border: none; cursor: pointer; margin-top: 8px; letter-spacing: 0.5px; box-shadow: 0 4px 20px rgba(192,132,252,0.3); transition: transform 0.1s; }
+  .save-btn:active { transform: scale(0.98); }
+  .export-btn { width: 100%; padding: 16px; border-radius: 14px; background: linear-gradient(135deg, #34d399, #059669); color: white; font-size: 16px; font-weight: 600; font-family: 'DM Sans', sans-serif; border: none; cursor: pointer; margin-top: 8px; box-shadow: 0 4px 20px rgba(52,211,153,0.3); }
+  .history-entry { background: var(--card); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .history-meta { display: flex; justify-content: space-between; margin-bottom: 10px; }
+  .history-date { font-size: 12px; color: var(--accent); font-weight: 500; }
+  .history-session { font-size: 11px; color: var(--text3); background: var(--bg); padding: 3px 8px; border-radius: 6px; }
+  .history-scores { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .score-chip { font-size: 12px; color: var(--text2); background: var(--bg); padding: 4px 10px; border-radius: 8px; }
+  .score-chip span { color: var(--text); font-weight: 600; }
+  .history-note { font-size: 13px; color: var(--text2); font-style: italic; margin-top: 6px; }
+  .history-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .history-tag { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: rgba(192,132,252,0.1); color: var(--accent); }
+  .history-tag.red { background: rgba(248,113,113,0.1); color: var(--danger); }
+  .history-tag.green { background: rgba(52,211,153,0.1); color: var(--accent3); }
+  .trend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .trend-card { background: var(--bg); border-radius: 12px; padding: 14px; text-align: center; }
+  .trend-val { font-size: 28px; font-family: 'DM Serif Display', serif; color: var(--accent); }
+  .trend-label { font-size: 11px; color: var(--text3); margin-top: 3px; }
+  .mini-chart { display: flex; align-items: flex-end; gap: 3px; height: 48px; margin-top: 8px; }
+  .mini-bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 4px; }
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--accent3); color: #0f0f1a; padding: 12px 24px; border-radius: 24px; font-weight: 600; font-size: 14px; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; z-index: 200; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .section-label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); margin: 14px 0 8px; }
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  .empty { text-align: center; padding: 48px 20px; color: var(--text3); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .crash-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .crash-btn { padding: 8px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text2); font-size: 11px; font-family: 'DM Sans', sans-serif; cursor: pointer; text-align: center; transition: all 0.2s; }
+  .crash-btn.active { background: rgba(248,113,113,0.15); border-color: var(--danger); color: var(--danger); font-weight: 600; }
+  .crash-btn.ok.active { background: rgba(52,211,153,0.15); border-color: var(--good); color: var(--good); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-date" id="headerDate"></div>
+  <div class="header-title">Lines Sundhedslogger</div>
+  <div class="header-subtitle">Log, se mønstre, hold styr på dig selv</div>
+</div>
+
+<div class="page active" id="pageLog">
+  <div style="height:16px"></div>
+
+  <!-- SESSION -->
+  <div class="session-bar">
+    <button class="session-btn active" onclick="setSession('morgen',this)"><span class="session-icon">&#127749;</span>Morgen</button>
+    <button class="session-btn" onclick="setSession('middag',this)"><span class="session-icon">&#9728;</span>Middag</button>
+    <button class="session-btn" onclick="setSession('eftermiddag',this)"><span class="session-icon">&#127748;</span>Efter</button>
+    <button class="session-btn" onclick="setSession('aften',this)"><span class="session-icon">&#9790;</span>Aften</button>
+  </div>
+
+  <!-- MORGEN ONLY -->
+  <div id="morgenOnly">
+    <div class="card">
+      <div class="card-title">Morgen maalinger</div>
+      <div class="input-row">
+        <div class="input-label">Temperatur C</div>
+        <input type="number" id="temp" placeholder="36.5" step="0.1" min="35" max="38.5" style="width:90px">
+      </div>
+      <div class="input-row">
+        <div class="input-label">BT systolisk</div>
+        <input type="number" id="btSys" placeholder="120" min="80" max="200" style="width:75px">
+        <span style="color:var(--text3)">/</span>
+        <input type="number" id="btDia" placeholder="80" min="50" max="130" style="width:75px">
+      </div>
+      <div class="input-row">
+        <div class="input-label">Puls (BT)</div>
+        <input type="number" id="pulse" placeholder="55" min="30" max="150" style="width:80px">
+        <span style="color:var(--text3);font-size:12px;margin-left:4px">slag/min</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORES -->
+  <div class="card">
+    <div class="card-title">Velvære, humør og smerter</div>
+    <div class="slider-row">
+      <div class="slider-label">Energi</div>
+      <div class="slider-wrap"><input type="range" id="energy" min="1" max="10" value="5" oninput="updateSlider('energy','energyVal',getEnergyColor)"></div>
+      <div class="slider-val" id="energyVal" style="color:var(--warn)">5</div>
+    </div>
+    <div class="slider-row">
+      <div class="slider-label">Velvære</div>
+      <div class="slider-wrap"><input type="range" id="wellbeing" min="1" max="10" value="5" oninput="updateSlider('wellbeing','wellbeingVal',getEnergyColor)"></div>
+      <div class="slider-val" id="wellbeingVal" style="color:var(--warn)">5</div>
+    </div>
+    <div class="slider-row">
+      <div class="slider-label">Humør</div>
+      <div class="slider-wrap"><input type="range" id="mood" min="1" max="10" value="5" oninput="updateSlider('mood','moodVal',getEnergyColor)"></div>
+      <div class="slider-val" id="moodVal" style="color:var(--warn)">5</div>
+    </div>
+    <div class="slider-row">
+      <div class="slider-label">Smerter</div>
+      <div class="slider-wrap"><input type="range" id="pain" min="0" max="10" value="0" oninput="updateSlider('pain','painVal',getPainColor)"></div>
+      <div class="slider-val" id="painVal" style="color:var(--good)">0</div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">Crash</div>
+    <div class="crash-grid">
+      <button class="crash-btn ok" onclick="toggleCrash(this,'ingen')">Ingen</button>
+      <button class="crash-btn" onclick="toggleCrash(this,'mild')">Mild crash</button>
+      <button class="crash-btn" onclick="toggleCrash(this,'svaer')">Svaer crash</button>
+    </div>
+  </div>
+
+  <!-- MEDICIN -->
+  <div class="card">
+    <div class="card-title">Medicin</div>
+
+    <div class="section-label">Eltroxin T4</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <div class="check-item" id="eltroxin_check" onclick="toggleSingle('eltroxin_check')" style="flex:1">
+        <div class="check-box" id="eltroxin_box"></div>
+        <span>Eltroxin 50 ug</span>
+      </div>
+    </div>
+
+    <div class="section-label">T3 Liothyronin</div>
+    <div class="input-row">
+      <div class="input-label">Dosis morgen</div>
+      <select id="t3MorgenDosis" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px;font-size:14px;font-family:'DM Sans',sans-serif">
+        <option value="">Ikke taget</option>
+        <option value="2.5">2,5 ug</option>
+        <option value="5">5 ug</option>
+      </select>
+      <input type="time" id="t3MorgenTid" style="width:110px">
+    </div>
+    <div class="input-row">
+      <div class="input-label">Dosis middag</div>
+      <select id="t3MiddagDosis" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px;font-size:14px;font-family:'DM Sans',sans-serif">
+        <option value="">Ikke taget</option>
+        <option value="2.5">2,5 ug</option>
+        <option value="5">5 ug</option>
+      </select>
+      <input type="time" id="t3MiddagTid" style="width:110px">
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">Øvrig medicin</div>
+    <div class="check-grid">
+      <div class="check-item" id="med_preg" onclick="toggleSingle('med_preg')"><div class="check-box" id="med_preg_box"></div><span>Pregnolone</span></div>
+      <div class="check-item" id="med_oves" onclick="toggleSingle('med_oves')"><div class="check-box" id="med_oves_box"></div><span>Ovestin</span></div>
+    </div>
+  </div>
+
+  <!-- KOSTTILSKUD -->
+  <div class="card">
+    <div class="card-title">Kosttilskud</div>
+    <div class="section-label">Kosttilskud</div>
+    <div class="check-grid" id="tilskudMorgenGrid"></div>
+
+  </div>
+
+  <!-- HERPES -->
+  <div class="card">
+    <div class="card-title">Herpes-fornemmelse</div>
+    <div class="pill-group">
+      <button class="pill" onclick="togglePill(this,'herpes')">Ingen</button>
+      <button class="pill danger" onclick="togglePill(this,'herpes')">Ben</button>
+      <button class="pill danger" onclick="togglePill(this,'herpes')">Fingre</button>
+      <button class="pill danger" onclick="togglePill(this,'herpes')">Skridtet</button>
+      <button class="pill danger" onclick="togglePill(this,'herpes')">Haand</button>
+      <button class="pill danger" onclick="togglePill(this,'herpes')">Ansigt</button>
+      <button class="pill danger" onclick="togglePill(this,'herpes')">Øje</button>
+      <button class="pill danger" onclick="togglePill(this,'herpes')">Øre</button>
+    </div>
+  </div>
+
+  <!-- SYMPTOMER -->
+  <div class="card">
+    <div class="card-title">Symptomer</div>
+    <div class="pill-group">
+      <button class="pill" onclick="togglePill(this,'symptoms')">Hjertebanken</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Sveder</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Kulde</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Hovedpine</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Træthed</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Svimmelhed</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Blæresmerter</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Underlivssmerter</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Menstruation</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">PMS</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Akne</button>
+      <button class="pill" onclick="togglePill(this,'symptoms')">Forstoppelse</button>
+    </div>
+  </div>
+
+  <!-- MAD -->
+  <div class="card">
+    <div class="card-title">Kost</div>
+    <div class="pill-group" style="margin-bottom:12px">
+      <button class="pill" onclick="togglePill(this,'food')">Glutenfri</button>
+      <button class="pill danger" onclick="togglePill(this,'food')">Gluten</button>
+      <button class="pill" onclick="togglePill(this,'food')">Sprang maaltid</button>
+      <button class="pill" onclick="togglePill(this,'food')">Alkohol</button>
+    </div>
+    <div class="section-label">Hvad spiste du?</div>
+    <textarea id="foodNote" rows="2" placeholder="Morgenmad, frokost, aftensmad..."></textarea>
+  </div>
+
+  <!-- NOTE -->
+  <div class="card">
+    <div class="card-title">Note</div>
+    <textarea id="note" rows="3" placeholder="Hvordan har du det, hvad skete der..."></textarea>
+  </div>
+
+  <button class="save-btn" onclick="saveEntry()">Gem registrering</button>
+</div>
+
+<!-- HISTORY -->
+<div class="page" id="pageHistory">
+  <div style="height:16px"></div>
+  <div class="card-title" style="padding:0 4px 12px">Seneste registreringer</div>
+  <div id="historyList"></div>
+</div>
+
+<!-- TRENDS -->
+<div class="page" id="pageTrends">
+  <div style="height:16px"></div>
+  <div class="card-title" style="padding:0 4px 12px">Mønstre og trends</div>
+  <div id="trendsContent"></div>
+  <button class="export-btn" onclick="exportData()">Eksporter data til Claude</button>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('pageLog',this)"><span class="nav-icon">&#9998;</span>Log</button>
+  <button class="nav-btn" onclick="showPage('pageHistory',this)"><span class="nav-icon">&#128203;</span>Historik</button>
+  <button class="nav-btn" onclick="showPage('pageTrends',this)"><span class="nav-icon">&#128202;</span>Trends</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TILSKUD_MORGEN = ['Trifortify','Multimessenger','Jern','DGL dosis morgen','DGL dosis aften','Estradiol gel','Utrogestan'];
+const TILSKUD_AFTEN = [];
+const TILSKUD_OEVRIG = [];
+
+let currentSession = 'morgen';
+let selectedCrash = 'ingen';
+let selectedPills = {};
+
+function init() {
+  updateHeaderDate();
+  buildCheckGrid('tilskudMorgenGrid', TILSKUD_MORGEN, 'tm');
+  initSliders();
+  renderHistory();
+  renderTrends();
+}
+
+function updateHeaderDate() {
+  const now = new Date();
+  const days = ['Søndag','Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag'];
+  const months = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+  document.getElementById('headerDate').textContent = `${days[now.getDay()]} ${now.getDate()}. ${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+function buildCheckGrid(gridId, items, prefix) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = items.map((item, i) => `
+    <div class="check-item" id="${prefix}_${i}" onclick="toggleSingle('${prefix}_${i}')">
+      <div class="check-box" id="${prefix}_box_${i}"></div>
+      <span>${item}</span>
+    </div>`).join('');
+}
+
+function toggleSingle(id) {
+  const el = document.getElementById(id);
+  const boxId = id + '_box';
+  const box = document.getElementById(boxId) || el.querySelector('.check-box');
+  const isChecked = el.classList.toggle('checked');
+  box.textContent = isChecked ? '✓' : '';
+}
+
+function getCheckedFromGrid(prefix, items) {
+  return items.filter((_, i) => document.getElementById(`${prefix}_${i}`)?.classList.contains('checked'));
+}
+
+function getSingleChecked(id) {
+  return document.getElementById(id)?.classList.contains('checked') || false;
+}
+
+function initSliders() {
+  updateSlider('energy','energyVal',getEnergyColor);
+  updateSlider('wellbeing','wellbeingVal',getEnergyColor);
+  updateSlider('mood','moodVal',getEnergyColor);
+  updateSlider('pain','painVal',getPainColor);
+}
+
+function updateSlider(id, valId, colorFn) {
+  const val = document.getElementById(id).value;
+  const el = document.getElementById(valId);
+  el.textContent = val;
+  el.style.color = colorFn(parseInt(val));
+}
+
+function getEnergyColor(v) {
+  if (v >= 8) return 'var(--good)';
+  if (v >= 5) return 'var(--warn)';
+  return 'var(--danger)';
+}
+
+function getPainColor(v) {
+  if (v === 0) return 'var(--good)';
+  if (v <= 3) return 'var(--warn)';
+  return 'var(--danger)';
+}
+
+function setSession(session, btn) {
+  currentSession = session;
+  document.querySelectorAll('.session-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('morgenOnly').style.display = session === 'morgen' ? 'block' : 'none';
+}
+
+function toggleCrash(btn, val) {
+  document.querySelectorAll('.crash-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedCrash = val;
+}
+
+function togglePill(btn, group) {
+  if (!selectedPills[group]) selectedPills[group] = [];
+  btn.classList.toggle('active');
+}
+
+function getPillsForGroup(group) {
+  return [...document.querySelectorAll(`[onclick*="'${group}'"].active`)].map(b => b.textContent.trim());
+}
+
+function getEntries() {
+  try { return JSON.parse(localStorage.getItem('healthLog_v2') || '[]'); } catch { return []; }
+}
+
+function saveEntry() {
+  const entry = {
+    timestamp: new Date().toISOString(),
+    session: currentSession,
+    energy: parseInt(document.getElementById('energy').value),
+    wellbeing: parseInt(document.getElementById('wellbeing').value),
+    mood: parseInt(document.getElementById('mood').value),
+    pain: parseInt(document.getElementById('pain').value),
+    crash: selectedCrash,
+    eltroxin: getSingleChecked('eltroxin_check'),
+    t3Morgen: { dosis: document.getElementById('t3MorgenDosis').value, tid: document.getElementById('t3MorgenTid').value },
+    t3Middag: { dosis: document.getElementById('t3MiddagDosis').value, tid: document.getElementById('t3MiddagTid').value },
+    pregnolone: getSingleChecked('med_preg'),
+    ovestin: getSingleChecked('med_oves'),
+    tilskudMorgen: getCheckedFromGrid('tm', TILSKUD_MORGEN),
+    tilskudAften: [],
+    tilskudOevrig: [],
+    herpes: getPillsForGroup('herpes'),
+    symptoms: getPillsForGroup('symptoms'),
+    food: getPillsForGroup('food'),
+    foodNote: document.getElementById('foodNote').value.trim(),
+    note: document.getElementById('note').value.trim(),
+    temp: document.getElementById('temp')?.value || null,
+    btSys: document.getElementById('btSys')?.value || null,
+    btDia: document.getElementById('btDia')?.value || null,
+    pulseBT: document.getElementById('pulse')?.value || null,
+  };
+
+  const entries = getEntries();
+  entries.unshift(entry);
+  localStorage.setItem('healthLog_v2', JSON.stringify(entries.slice(0, 500)));
+  showToast('Gemt!');
+  resetForm();
+  renderHistory();
+  renderTrends();
+}
+
+function resetForm() {
+  document.getElementById('note').value = '';
+  document.getElementById('foodNote').value = '';
+  document.querySelectorAll('.check-item').forEach(el => { el.classList.remove('checked'); const b = el.querySelector('.check-box'); if(b) b.textContent=''; });
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.crash-btn').forEach(b => b.classList.remove('active'));
+  selectedCrash = 'ingen';
+  document.getElementById('energy').value = 5;
+  document.getElementById('wellbeing').value = 5;
+  document.getElementById('mood').value = 5;
+  document.getElementById('pain').value = 0;
+  document.getElementById('t3MorgenDosis').value = '';
+  document.getElementById('t3MiddagDosis').value = '';
+  document.getElementById('t3MorgenTid').value = '';
+  document.getElementById('t3MiddagTid').value = '';
+  initSliders();
+  ['temp','btSys','btDia','pulse'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).value=''; });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function renderHistory() {
+  const entries = getEntries();
+  const list = document.getElementById('historyList');
+  if (!entries.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">○</div>Ingen registreringer endnu</div>'; return; }
+  const sessionLabels = { morgen:'Morgen', middag:'Middag', eftermiddag:'Eftermiddag', aften:'Aften' };
+  list.innerHTML = entries.slice(0, 40).map(e => {
+    const d = new Date(e.timestamp);
+    const dateStr = `${d.getDate()}/${d.getMonth()+1} kl. ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    const tags = [...(e.herpes||[]).filter(h=>h!=='Ingen'), ...(e.symptoms||[])];
+    return `
+      <div class="history-entry">
+        <div class="history-meta">
+          <div class="history-date">${dateStr}</div>
+          <div class="history-session">${sessionLabels[e.session]||e.session}</div>
+        </div>
+        <div class="history-scores">
+          <div class="score-chip">Energi <span>${e.energy}/10</span></div>
+          <div class="score-chip">Humør <span>${e.mood||'-'}/10</span></div>
+          <div class="score-chip">Smerte <span>${e.pain}/10</span></div>
+          ${e.temp ? `<div class="score-chip">Temp <span>${e.temp}C</span></div>` : ''}
+          ${e.btSys ? `<div class="score-chip">BT <span>${e.btSys}/${e.btDia}</span></div>` : ''}
+        </div>
+        ${e.crash && e.crash !== 'ingen' ? `<div style="font-size:12px;color:var(--danger);margin-top:4px">Crash: ${e.crash}</div>` : ''}
+        ${e.t3Morgen?.dosis ? `<div style="font-size:12px;color:var(--accent2);margin-top:3px">T3 morgen: ${e.t3Morgen.dosis}ug ${e.t3Morgen.tid||''}</div>` : ''}
+        ${tags.length ? `<div class="history-tags">${tags.map(t=>`<span class="history-tag red">${t}</span>`).join('')}</div>` : ''}
+        ${e.foodNote ? `<div class="history-note">Mad: ${e.foodNote}</div>` : ''}
+        ${e.note ? `<div class="history-note">"${e.note}"</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function renderTrends() {
+  const entries = getEntries();
+  const content = document.getElementById('trendsContent');
+  if (entries.length < 2) { content.innerHTML = '<div class="empty"><div class="empty-icon">~</div>Log mindst 2 gange for at se trends</div>'; return; }
+
+  const last7 = entries.filter(e => (Date.now() - new Date(e.timestamp)) < 7*24*3600*1000);
+  const avg = (arr, key) => arr.length ? (arr.reduce((s,e) => s+(e[key]||0),0)/arr.length).toFixed(1) : '-';
+  const crashDays = new Set(last7.filter(e=>e.crash&&e.crash!=='ingen').map(e=>e.timestamp.slice(0,10))).size;
+  const selenDays = new Set(last7.filter(e=>e.tilskudMorgen?.includes('Selen 200ug')).map(e=>e.timestamp.slice(0,10))).size;
+  const esDays = new Set(last7.filter(e=>e.tilskudAften?.includes('Estradiol gel 1.5 pump')).map(e=>e.timestamp.slice(0,10))).size;
+
+  const energyHistory = entries.slice(0,14).reverse().map(e=>e.energy||5);
+  const painHistory = entries.slice(0,14).reverse().map(e=>e.pain||0);
+  const moodHistory = entries.slice(0,14).reverse().map(e=>e.mood||5);
+  const maxE = Math.max(...energyHistory,1);
+  const maxP = Math.max(...painHistory,1);
+  const maxM = Math.max(...moodHistory,1);
+
+  content.innerHTML = `
+    <div class="trend-grid">
+      <div class="trend-card"><div class="trend-val" style="color:${getEnergyColor(parseFloat(avg(last7,'energy')))}">${avg(last7,'energy')}</div><div class="trend-label">Gns. energi</div></div>
+      <div class="trend-card"><div class="trend-val" style="color:${getPainColor(parseFloat(avg(last7,'pain')))}">${avg(last7,'pain')}</div><div class="trend-label">Gns. smerte</div></div>
+      <div class="trend-card"><div class="trend-val" style="color:${getEnergyColor(parseFloat(avg(last7,'mood')))}">${avg(last7,'mood')}</div><div class="trend-label">Gns. humør</div></div>
+      <div class="trend-card"><div class="trend-val" style="color:${crashDays>2?'var(--danger)':'var(--good)'}">${crashDays}</div><div class="trend-label">Crash-dage</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Energi — 14 registreringer</div>
+      <div class="mini-chart">${energyHistory.map(v=>`<div class="mini-bar" style="height:${(v/maxE*44)+4}px;background:${getEnergyColor(v)}88"></div>`).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Humør — 14 registreringer</div>
+      <div class="mini-chart">${moodHistory.map(v=>`<div class="mini-bar" style="height:${(v/maxM*44)+4}px;background:${getEnergyColor(v)}88"></div>`).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Smerter — 14 registreringer</div>
+      <div class="mini-chart">${painHistory.map(v=>`<div class="mini-bar" style="height:${(v/maxP*44)+4}px;background:${getPainColor(v)}88"></div>`).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Adherence denne uge</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${renderAdh('Selen',selenDays,Math.min(last7.length,7))}
+        ${renderAdh('Estradiol gel',esDays,Math.min(last7.length,7))}
+      </div>
+    </div>
+    <div class="card" style="text-align:center;padding:20px">
+      <div style="font-family:'DM Serif Display',serif;font-size:42px;color:var(--accent)">${entries.length}</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:4px">registreringer i alt</div>
+    </div>`;
+}
+
+function renderAdh(label, days, total) {
+  const pct = total > 0 ? Math.round(days/total*100) : 0;
+  const color = pct>=80?'var(--good)':pct>=50?'var(--warn)':'var(--danger)';
+  return `<div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+      <span style="font-size:13px;color:var(--text2)">${label}</span>
+      <span style="font-size:13px;font-weight:600;color:${color}">${days}/${total} (${pct}%)</span>
+    </div>
+    <div style="height:6px;background:var(--bg);border-radius:3px;overflow:hidden">
+      <div style="height:100%;width:${pct}%;background:${color};border-radius:3px"></div>
+    </div></div>`;
+}
+
+function exportData() {
+  const entries = getEntries();
+  if (!entries.length) { showToast('Ingen data endnu'); return; }
+  const blob = new Blob([JSON.stringify(entries,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sundhedslog_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Data eksporteret!');
+}
+
+function showPage(pageId, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  btn.classList.add('active');
+  if(pageId==='pageHistory') renderHistory();
+  if(pageId==='pageTrends') renderTrends();
+}
+
+init();
+</script>
+</body>
+</html>
